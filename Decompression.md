@@ -15,3 +15,39 @@ Given YKCMP-compressed data as an input, we read one byte of the input and decid
 * Otherwise we need to read the next two bytes. Together with N they will have the form `XX XY YY`. Again, we need to go back `YYY + 1` bytes and copy `XXX - 0xE00 + 3` bytes. E.g. `F0 01 FF` in the input translates into "Go 0x200 bytes back and copy 0x103 bytes from the output into the output" (`0x1FF + 1 = 0x200`; `0xF00 - 0xE00 + 3 = 0x103`).
 
 Afterwards we can continue reading the next byte until nothing is left.
+
+## Example
+Input:
+```
+09 73 68 65 20 73 65 6C    .she sel
+6C 73 A5 02 61 20 AD BA    ls..a ..
+04 62 79 20 74 C3 17 C2    .by t...
+11 03 6F 72 65             ..ore
+```
+
+1. `09 73 68 65 20 73 65 6C 6C 73` = "append 73 68 .. 6C 73 (`she sells`)". \
+Output: `she sells`
+
+2. `A5` = "go back 6, copy 3". \
+Output: `she sells se`
+
+3. `02 61 20` = "append 61 20 (`a `)". \
+Output: `she sells sea `
+
+4. `AD` = "go back 14, copy 3". \
+Output: `she sells sea she`
+
+5. `BA` = "go back 11, copy 4". \
+Output: `she sells sea shells `
+
+6. `04 62 79 20 74` = "append 62 79 20 74 (`by t`)". \
+Output: `she sells sea shells by t`
+
+7. `C3 17` = "go back 0x18 = 24, copy 5". \
+Output: `she sells sea shells by the se`
+
+8. `C2 11` = "go back 0x12 = 18, copy 4". \
+Output: `she sells sea shells by the sea sh`
+
+9. `03 6F 72 65` = "append 6F 72 65 (`ore`)". \
+Output: `she sells sea shells by the sea shore`
